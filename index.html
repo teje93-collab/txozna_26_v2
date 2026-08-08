@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827">
+<title>Calculadora de bebidas</title>
+<link rel="manifest" href="manifest.json">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f4f6;color:#111827;font-family:system-ui,sans-serif}
+.app{max-width:520px;margin:auto;min-height:100vh;padding:18px 16px 24px}h1{text-align:center;font-size:25px;margin:4px 0 16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.drink{border:0;border-radius:18px;background:white;padding:18px 10px;min-height:105px;box-shadow:0 2px 8px #0002;cursor:pointer}
+.drink:active{transform:scale(.98)}.name{display:block;font-size:18px;font-weight:700}.price{display:block;margin-top:6px;font-size:16px}.count{display:block;margin-top:8px;font-size:14px;color:#6b7280}
+.totalbox{position:sticky;bottom:10px;margin-top:18px;background:#111827;color:white;border-radius:20px;padding:16px 18px;box-shadow:0 6px 22px #0003}
+.totalrow{display:flex;justify-content:space-between;align-items:center}.total{font-size:32px;font-weight:800}.actions{display:flex;gap:10px;margin-top:12px}
+.action{flex:1;border:0;border-radius:12px;padding:12px;font-size:15px;font-weight:700;cursor:pointer}.undo{background:#374151;color:white}.clear{background:#ef4444;color:white}
+.install{margin-top:12px;width:100%;border:0;border-radius:12px;padding:12px;background:#e5e7eb;font-weight:700;display:none}small{display:block;text-align:center;color:#6b7280;margin-top:12px}
+</style></head>
+<body><div class="app">
+<h1>🍻 Calculadora de bebidas</h1><div id="grid" class="grid"></div>
+<div class="totalbox"><div class="totalrow"><span>TOTAL</span><span id="total" class="total">0,00 €</span></div>
+<div class="actions"><button id="undo" class="action undo">↩️ Deshacer</button><button id="clear" class="action clear">🗑️ Borrar todo</button></div></div>
+<button id="install" class="install">📲 Instalar en el móvil</button><small>Pulsa una bebida para añadir una unidad.</small>
+</div>
+<script>
+const products=[
+{name:"Caña",price:2.50},{name:"Katxi Kaña",price:5},{name:"Kalimotxo",price:3.50},
+{name:"Katxi Kalimotxo",price:6},{name:"Agua",price:1},{name:"Refrescos",price:2.50},
+{name:"Compra Vaso",price:1},{name:"Devolución Vaso",price:-1}
+];
+let counts=Array(products.length).fill(0),history=[];
+const euro=n=>n.toLocaleString("es-ES",{style:"currency",currency:"EUR"});
+function render(){
+ const grid=document.getElementById("grid");grid.innerHTML="";
+ products.forEach((p,i)=>{const b=document.createElement("button");b.className="drink";
+ b.innerHTML=`<span class="name">${p.name}</span><span class="price">${euro(p.price)}</span><span class="count">Cantidad: ${counts[i]}</span>`;
+ b.onclick=()=>{counts[i]++;history.push(i);render()};grid.appendChild(b)});
+ document.getElementById("total").textContent=euro(products.reduce((s,p,i)=>s+p.price*counts[i],0));
+}
+document.getElementById("undo").onclick=()=>{if(history.length){const i=history.pop();counts[i]--;render()}};
+document.getElementById("clear").onclick=()=>{if(confirm("¿Borrar toda la cuenta?")){counts.fill(0);history=[];render()}};
+let deferredPrompt;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredPrompt=e;document.getElementById("install").style.display="block"});
+document.getElementById("install").onclick=async()=>{if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null}};
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");render();
+</script></body></html>
